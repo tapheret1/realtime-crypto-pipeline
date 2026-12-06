@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 import responses
-
 from coingecko_client import CoinGeckoClient, CoinGeckoError
 from config import ProducerConfig
 from crypto_producer import to_event
@@ -28,7 +27,7 @@ def sample_market_row() -> dict:
 
 
 def test_to_event_projects_canonical_schema(sample_market_row):
-    ts = datetime(2026, 5, 9, 12, 30, tzinfo=timezone.utc)
+    ts = datetime(2026, 5, 9, 12, 30, tzinfo=UTC)
     event = to_event(sample_market_row, ts)
 
     assert event["schema_version"] == 1
@@ -42,7 +41,7 @@ def test_to_event_projects_canonical_schema(sample_market_row):
 
 
 def test_to_event_handles_missing_optional_fields():
-    ts = datetime(2026, 5, 9, 12, 30, tzinfo=timezone.utc)
+    ts = datetime(2026, 5, 9, 12, 30, tzinfo=UTC)
     event = to_event({"id": "bitcoin", "symbol": None, "current_price": None}, ts)
 
     assert event["asset_id"] == "bitcoin"

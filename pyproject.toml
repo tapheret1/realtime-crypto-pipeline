@@ -36,6 +36,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "airflow/dags/*" = ["E402"]  # Airflow DAG imports often happen after constants
+"spark/jobs/batch_transformer.py" = ["UP017"]  # The Spark image uses Python 3.8.
 "tests/*" = ["B011"]
 
 [tool.pytest.ini_options]

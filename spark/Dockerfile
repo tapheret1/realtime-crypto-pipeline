@@ -1,25 +1,25 @@
 # syntax=docker/dockerfile:1.6
-FROM bitnami/spark:3.5.0
+FROM apache/spark:3.5.0-python3
 
 USER root
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    PATH="/opt/spark/bin:${PATH}"
 
 WORKDIR /opt/spark
 
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+RUN python3 -m pip install -r requirements.txt
 
-COPY conf/ /opt/bitnami/spark/conf/
+COPY conf/ /opt/spark/conf/
 COPY jobs/ /opt/spark/jobs/
 
 # Pre-create the checkpoint dir so the streaming sink can write without root perms.
-RUN mkdir -p /opt/spark/checkpoints \
- && chmod -R 777 /opt/spark/checkpoints
+RUN install -d -o spark -g spark /home/spark /opt/spark/checkpoints
 
-USER 1001
+USER spark
 
 CMD ["bash", "-c", "echo 'spark image ready — call with spark-submit'"]

@@ -11,7 +11,8 @@ import pytest
 
 pytest.importorskip("airflow")
 
-from airflow.models import DagBag
+from airflow.models import DagBag  # noqa: E402
+from airflow.utils.dag_cycle_tester import check_cycle  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +36,7 @@ def test_dag_present(dagbag, dag_id):
 
 def test_dag_has_no_cycles(dagbag):
     for dag in dagbag.dags.values():
-        dag.test_cycle()
+        check_cycle(dag)
 
 
 def test_dags_have_owner_set(dagbag):

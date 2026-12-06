@@ -7,7 +7,7 @@ on a fixed cadence configured by ``DASHBOARD_REFRESH_SECONDS``.
 from __future__ import annotations
 
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pandas as pd
 import plotly.express as px
@@ -61,7 +61,7 @@ def _kpi_row():
 
     latest = metrics["latest_tick"]
     if pd.notna(latest):
-        age = datetime.now(tz=timezone.utc) - latest.to_pydatetime().astimezone(timezone.utc)
+        age = datetime.now(tz=UTC) - latest.to_pydatetime().astimezone(UTC)
         latest_label = f"{int(age.total_seconds())}s ago"
     else:
         latest_label = "no data yet"
@@ -80,7 +80,7 @@ def _kpi_row():
 
 
 def _live_chart(symbol: str, hours: int):
-    since = datetime.now(tz=timezone.utc) - timedelta(hours=hours)
+    since = datetime.now(tz=UTC) - timedelta(hours=hours)
     df = query_df(
         """
         SELECT window_start, close_usd, high_usd, low_usd, open_usd, tick_count
@@ -100,7 +100,7 @@ def _live_chart(symbol: str, hours: int):
         title=f"{symbol} — close price (1-minute bars, last {hours}h)",
         labels={"window_start": "Time (UTC)", "close_usd": "Close (USD)"},
     )
-    fig.update_layout(height=420, margin=dict(l=10, r=10, t=40, b=10))
+    fig.update_layout(height=420, margin={"l": 10, "r": 10, "t": 40, "b": 10})
     st.plotly_chart(fig, use_container_width=True)
 
 

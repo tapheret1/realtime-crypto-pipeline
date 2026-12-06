@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pendulum
+
 from airflow import DAG
 from airflow.exceptions import AirflowFailException
 from airflow.operators.python import PythonOperator
@@ -81,28 +82,27 @@ def run_checks(**_context: object) -> None:
     pg = PostgresHook(postgres_conn_id="crypto_pg")
     failures: list[str] = []
     for check in CHECKS:
-        with pg.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(str(check["metric_sql"]))
-                row = cur.fetchone()
-                metric = float(row[0]) if row and row[0] is not None else None
-                status = _evaluate(metric, float(check["threshold"]), str(check["operator"]))
-                cur.execute(
-                    """
+        with pg.get_conn() as conn, conn.cursor() as cur:
+            cur.execute(str(check["metric_sql"]))
+            row = cur.fetchone()
+            metric = float(row[0]) if row and row[0] is not None else None
+            status = _evaluate(metric, float(check["threshold"]), str(check["operator"]))
+            cur.execute(
+                """
                     INSERT INTO data_quality_results
                         (check_name, check_target, status, metric_value, threshold, details)
                     VALUES (%s, %s, %s, %s, %s, %s);
                     """,
-                    (
-                        check["name"],
-                        check["target"],
-                        status,
-                        metric,
-                        check["threshold"],
-                        check["details"],
-                    ),
-                )
-                conn.commit()
+                (
+                    check["name"],
+                    check["target"],
+                    status,
+                    metric,
+                    check["threshold"],
+                    check["details"],
+                ),
+            )
+            conn.commit()
         if status == "FAIL":
             failures.append(f"{check['name']} metric={metric} threshold={check['threshold']}")
 

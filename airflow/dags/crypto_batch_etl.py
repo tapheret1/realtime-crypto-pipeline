@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pendulum
+
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 from airflow.providers.postgres.operators.postgres import PostgresOperator

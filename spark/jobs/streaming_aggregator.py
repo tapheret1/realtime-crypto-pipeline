@@ -17,7 +17,6 @@ from __future__ import annotations
 import logging
 import os
 import sys
-from typing import Any
 
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
@@ -121,8 +120,7 @@ def aggregate_minute(events: DataFrame) -> DataFrame:
 
 def jdbc_url(env: dict[str, str]) -> str:
     return (
-        f"jdbc:postgresql://{env['POSTGRES_HOST']}:{env['POSTGRES_PORT']}/"
-        f"{env['POSTGRES_DB']}"
+        f"jdbc:postgresql://{env['POSTGRES_HOST']}:{env['POSTGRES_PORT']}/" f"{env['POSTGRES_DB']}"
     )
 
 
@@ -218,15 +216,17 @@ def _execute(env: dict[str, str], sql: str) -> None:
     """Run a one-off statement against Postgres using psycopg2."""
     import psycopg2  # local import keeps PySpark startup fast
 
-    with psycopg2.connect(
-        host=env["POSTGRES_HOST"],
-        port=int(env["POSTGRES_PORT"]),
-        dbname=env["POSTGRES_DB"],
-        user=env["POSTGRES_USER"],
-        password=env["POSTGRES_PASSWORD"],
-    ) as conn:
-        with conn.cursor() as cur:
-            cur.execute(sql)
+    with (
+        psycopg2.connect(
+            host=env["POSTGRES_HOST"],
+            port=int(env["POSTGRES_PORT"]),
+            dbname=env["POSTGRES_DB"],
+            user=env["POSTGRES_USER"],
+            password=env["POSTGRES_PASSWORD"],
+        ) as conn,
+        conn.cursor() as cur,
+    ):
+        cur.execute(sql)
 
 
 def required_env() -> dict[str, str]:
@@ -243,7 +243,9 @@ def required_env() -> dict[str, str]:
     if missing:
         raise SystemExit(f"missing env vars: {missing}")
     return {k: os.environ[k] for k in keys} | {
-        "SPARK_CHECKPOINT_DIR": os.getenv("SPARK_CHECKPOINT_DIR", "/opt/spark/checkpoints/streaming"),
+        "SPARK_CHECKPOINT_DIR": os.getenv(
+            "SPARK_CHECKPOINT_DIR", "/opt/spark/checkpoints/streaming"
+        ),
         "SPARK_LOG_LEVEL": os.getenv("SPARK_LOG_LEVEL", "WARN"),
     }
 
@@ -258,11 +260,9 @@ def main() -> int:
     spark = build_spark()
     spark.sparkContext.setLogLevel(env["SPARK_LOG_LEVEL"])
 
-    events = read_kafka_stream(
-        spark, env["KAFKA_BOOTSTRAP_SERVERS"], env["KAFKA_TOPIC_RAW"]
-    )
+    events = read_kafka_stream(spark, env["KAFKA_BOOTSTRAP_SERVERS"], env["KAFKA_TOPIC_RAW"])
 
-    raw_query = (
+    (
         events.writeStream.outputMode("append")
         .foreachBatch(write_raw_ticks(env))
         .option("checkpointLocation", f"{env['SPARK_CHECKPOINT_DIR']}/raw")
@@ -271,7 +271,7 @@ def main() -> int:
     )
 
     minute_aggs = aggregate_minute(events)
-    minute_query = (
+    (
         minute_aggs.writeStream.outputMode("update")
         .foreachBatch(write_minute_aggregates(env))
         .option("checkpointLocation", f"{env['SPARK_CHECKPOINT_DIR']}/minute")

@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("airflow")
 
-from operators.crypto_quality_operator import RecordDqMetricOperator
+from operators.crypto_quality_operator import RecordDqMetricOperator  # noqa: E402
 
 
 def test_invalid_status_rejected():

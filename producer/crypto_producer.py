@@ -18,15 +18,14 @@ import logging
 import signal
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import FrameType
 from typing import Any
 
-from kafka import KafkaProducer
-from kafka.errors import KafkaError
-
 from coingecko_client import CoinGeckoClient
 from config import ProducerConfig
+from kafka import KafkaProducer
+from kafka.errors import KafkaError
 
 log = logging.getLogger("crypto_producer")
 
@@ -106,7 +105,7 @@ def run(cfg: ProducerConfig) -> int:
     try:
         while not shutdown.should_exit:
             cycle_started_at = time.monotonic()
-            event_time = datetime.now(tz=timezone.utc)
+            event_time = datetime.now(tz=UTC)
             try:
                 rows = client.fetch_markets(cfg.coins)
             except Exception as exc:

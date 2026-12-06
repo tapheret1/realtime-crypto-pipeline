@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import os
 
+from sqlalchemy.orm import Session
+
 from airflow.models import Connection
 from airflow.utils.session import provide_session
-from sqlalchemy.orm import Session
 
 
 @provide_session

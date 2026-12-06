@@ -7,20 +7,19 @@ aggregation in ``aggregate_minute`` and the rollups in ``batch_transformer``.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 pytest.importorskip("pyspark")
 
-from pyspark.sql import Row  # noqa: E402
-
 from batch_transformer import aggregate_daily, aggregate_hourly  # noqa: E402
+from pyspark.sql import Row  # noqa: E402
 from streaming_aggregator import EVENT_SCHEMA, aggregate_minute  # noqa: E402
 
 
 def _ts(minute: int) -> datetime:
-    return datetime(2026, 5, 9, 12, minute, tzinfo=timezone.utc)
+    return datetime(2026, 5, 9, 12, minute, tzinfo=UTC)
 
 
 def test_aggregate_minute_groups_by_window(spark):

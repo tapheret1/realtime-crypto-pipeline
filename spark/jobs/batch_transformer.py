@@ -58,40 +58,34 @@ def read_minute(spark: SparkSession, start: datetime, end: datetime) -> DataFram
 
 
 def aggregate_hourly(minute_df: DataFrame) -> DataFrame:
-    return (
-        minute_df.groupBy(
-            F.date_trunc("hour", F.col("window_start")).alias("window_start"),
-            F.col("asset_id"),
-            F.col("symbol"),
-        )
-        .agg(
-            F.first("open_usd", ignorenulls=True).alias("open_usd"),
-            F.max("high_usd").alias("high_usd"),
-            F.min("low_usd").alias("low_usd"),
-            F.last("close_usd", ignorenulls=True).alias("close_usd"),
-            F.avg("avg_usd").alias("avg_usd"),
-            F.avg("avg_volume_24h_usd").alias("avg_volume_24h_usd"),
-            F.sum("tick_count").alias("tick_count"),
-        )
+    return minute_df.groupBy(
+        F.date_trunc("hour", F.col("window_start")).alias("window_start"),
+        F.col("asset_id"),
+        F.col("symbol"),
+    ).agg(
+        F.first("open_usd", ignorenulls=True).alias("open_usd"),
+        F.max("high_usd").alias("high_usd"),
+        F.min("low_usd").alias("low_usd"),
+        F.last("close_usd", ignorenulls=True).alias("close_usd"),
+        F.avg("avg_usd").alias("avg_usd"),
+        F.avg("avg_volume_24h_usd").alias("avg_volume_24h_usd"),
+        F.sum("tick_count").alias("tick_count"),
     )
 
 
 def aggregate_daily(minute_df: DataFrame) -> DataFrame:
-    base = (
-        minute_df.groupBy(
-            F.to_date("window_start").alias("trade_date"),
-            F.col("asset_id"),
-            F.col("symbol"),
-        )
-        .agg(
-            F.first("open_usd", ignorenulls=True).alias("open_usd"),
-            F.max("high_usd").alias("high_usd"),
-            F.min("low_usd").alias("low_usd"),
-            F.last("close_usd", ignorenulls=True).alias("close_usd"),
-            F.avg("avg_usd").alias("avg_usd"),
-            F.avg("avg_volume_24h_usd").alias("avg_volume_24h_usd"),
-            F.sum("tick_count").alias("tick_count"),
-        )
+    base = minute_df.groupBy(
+        F.to_date("window_start").alias("trade_date"),
+        F.col("asset_id"),
+        F.col("symbol"),
+    ).agg(
+        F.first("open_usd", ignorenulls=True).alias("open_usd"),
+        F.max("high_usd").alias("high_usd"),
+        F.min("low_usd").alias("low_usd"),
+        F.last("close_usd", ignorenulls=True).alias("close_usd"),
+        F.avg("avg_usd").alias("avg_usd"),
+        F.avg("avg_volume_24h_usd").alias("avg_volume_24h_usd"),
+        F.sum("tick_count").alias("tick_count"),
     )
     return base.withColumn(
         "price_change_pct",
@@ -113,9 +107,7 @@ def upsert(df: DataFrame, target_table: str, conflict_cols: list[str]) -> None:
     )
 
     cols = df.columns
-    set_clause = ", ".join(
-        f"{c} = EXCLUDED.{c}" for c in cols if c not in conflict_cols
-    )
+    set_clause = ", ".join(f"{c} = EXCLUDED.{c}" for c in cols if c not in conflict_cols)
     sql = (
         f"INSERT INTO {target_table} ({', '.join(cols)}) "
         f"SELECT {', '.join(cols)} FROM {staging} "
@@ -127,15 +119,17 @@ def upsert(df: DataFrame, target_table: str, conflict_cols: list[str]) -> None:
 def _execute(sql: str) -> None:
     import psycopg2
 
-    with psycopg2.connect(
-        host=os.environ["POSTGRES_HOST"],
-        port=int(os.environ["POSTGRES_PORT"]),
-        dbname=os.environ["POSTGRES_DB"],
-        user=os.environ["POSTGRES_USER"],
-        password=os.environ["POSTGRES_PASSWORD"],
-    ) as conn:
-        with conn.cursor() as cur:
-            cur.execute(sql)
+    with (
+        psycopg2.connect(
+            host=os.environ["POSTGRES_HOST"],
+            port=int(os.environ["POSTGRES_PORT"]),
+            dbname=os.environ["POSTGRES_DB"],
+            user=os.environ["POSTGRES_USER"],
+            password=os.environ["POSTGRES_PASSWORD"],
+        ) as conn,
+        conn.cursor() as cur,
+    ):
+        cur.execute(sql)
 
 
 def parse_window(args: list[str]) -> tuple[str, datetime, datetime]:
