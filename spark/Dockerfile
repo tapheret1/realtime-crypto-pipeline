@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.6
-FROM apache/spark:3.5.0-python3
+FROM spark:3.5.0-scala2.12-java17-python3-ubuntu
 
 USER root
 
