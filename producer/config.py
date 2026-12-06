@@ -26,17 +26,27 @@ class ProducerConfig:
     coins: list[str] = field(
         default_factory=lambda: _split_csv(os.getenv("COINS", "bitcoin,ethereum,solana"))
     )
-    poll_interval_seconds: int = int(os.getenv("POLL_INTERVAL_SECONDS", "30"))
+    poll_interval_seconds: int = field(
+        default_factory=lambda: int(os.getenv("POLL_INTERVAL_SECONDS", "30"))
+    )
 
-    coingecko_base_url: str = os.getenv("COINGECKO_BASE_URL", "https://api.coingecko.com/api/v3")
-    coingecko_api_key: str = os.getenv("COINGECKO_API_KEY", "")
+    coingecko_base_url: str = field(
+        default_factory=lambda: os.getenv("COINGECKO_BASE_URL", "https://api.coingecko.com/api/v3")
+    )
+    coingecko_api_key: str = field(default_factory=lambda: os.getenv("COINGECKO_API_KEY", ""))
 
-    kafka_bootstrap_servers: str = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
-    kafka_topic_raw: str = os.getenv("KAFKA_TOPIC_RAW", "crypto.prices.raw")
-    kafka_client_id: str = os.getenv("KAFKA_CLIENT_ID", "crypto-producer")
-    kafka_acks: str = os.getenv("KAFKA_ACKS", "all")
+    kafka_bootstrap_servers: str = field(
+        default_factory=lambda: os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
+    )
+    kafka_topic_raw: str = field(
+        default_factory=lambda: os.getenv("KAFKA_TOPIC_RAW", "crypto.prices.raw")
+    )
+    kafka_client_id: str = field(
+        default_factory=lambda: os.getenv("KAFKA_CLIENT_ID", "crypto-producer")
+    )
+    kafka_acks: str = field(default_factory=lambda: os.getenv("KAFKA_ACKS", "all"))
 
-    log_level: str = os.getenv("LOG_LEVEL", "INFO").upper()
+    log_level: str = field(default_factory=lambda: os.getenv("LOG_LEVEL", "INFO").upper())
 
     def validate(self) -> None:
         if not self.coins:
